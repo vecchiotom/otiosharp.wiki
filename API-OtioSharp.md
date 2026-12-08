@@ -20,7 +20,7 @@
 | [`MissingFramePolicy`](#missingframepolicy) | enum | What to do when a frame of an image sequence is missing. |
 | [`MissingReference`](#missingreference) | sealed class | Media that is not available. |
 | [`OtioDictionary`](#otiodictionary) | sealed class | A live IDictionary view over a native any-dictionary (metadata or generator parameters). |
-| [`OtioException`](#otioexception) | sealed class | Raised when the native OpenTimelineIO core reports an error. |
+| [`OtioException`](#otioexception) | sealed class | Raised when the native OpenTimelineIO core reports an error, and when a managed check of this library refuses its input before or after the native call. |
 | [`OtioList<T>`](#otiolistt) | sealed class | A live list over a native child, effect or marker collection. |
 | [`OtioMediaReferences`](#otiomediareferences) | sealed class | A live dictionary view over the named media references of a clip. |
 | [`OtioObject`](#otioobject) | abstract class | A retained handle to an OpenTimelineIO serializable object. Every wrapper owns one native reference. |
@@ -46,7 +46,7 @@ A segment of media in a track.
 
 ### Constructors
 
-- `Clip()`
+- `Clip()` - Creates a clip with no media reference.
 
 ### Properties
 
@@ -115,7 +115,7 @@ An effect applied to an item.
 
 ### Constructors
 
-- `Effect()`
+- `Effect()` - Creates an effect.
 
 ### Properties
 
@@ -133,7 +133,7 @@ Media that lives at a URL.
 
 ### Constructors
 
-- `ExternalReference()`
+- `ExternalReference()` - Creates a reference with no target URL and no available range.
 
 ### Properties
 
@@ -150,7 +150,7 @@ Holds a single frame.
 
 ### Constructors
 
-- `FreezeFrame()`
+- `FreezeFrame()` - Creates a freeze frame.
 
 
 ## `Gap`
@@ -163,7 +163,7 @@ Empty time in a track.
 
 ### Constructors
 
-- `Gap()`
+- `Gap()` - Creates an empty gap.
 
 
 ## `GeneratorReference`
@@ -176,7 +176,7 @@ Media made by a generator, such as color bars.
 
 ### Constructors
 
-- `GeneratorReference()`
+- `GeneratorReference()` - Creates a generator reference.
 
 ### Properties
 
@@ -194,7 +194,7 @@ A numbered sequence of image files.
 
 ### Constructors
 
-- `ImageSequenceReference()`
+- `ImageSequenceReference()` - Creates an image sequence reference.
 
 ### Properties
 
@@ -237,7 +237,7 @@ A constant speed change.
 
 ### Constructors
 
-- `LinearTimeWarp()`
+- `LinearTimeWarp()` - Creates a time warp.
 
 ### Properties
 
@@ -254,7 +254,7 @@ A named range with a color and comment.
 
 ### Constructors
 
-- `Marker()`
+- `Marker()` - Creates a marker.
 
 ### Properties
 
@@ -315,7 +315,7 @@ Media that is not available.
 
 ### Constructors
 
-- `MissingReference()`
+- `MissingReference()` - Creates a missing reference.
 
 
 ## `OtioDictionary`
@@ -337,7 +337,7 @@ A live IDictionary view over a native any-dictionary (metadata or generator para
 ### Methods
 
 - `IEnumerator<KeyValuePair<string, object>> GetEnumerator()` - Enumerates the entries.
-- `bool Contains(KeyValuePair<string, object> item)`
+- `bool Contains(KeyValuePair<string, object> item)` - Whether the dictionary holds the key with a value equal to the item's value, compared with `Equals`.
 - `bool ContainsKey(string name)` - Whether the key exists.
 - `bool Remove(KeyValuePair<string, object> item)` - Removes an entry.
 - `bool Remove(string name)` - Removes an entry.
@@ -354,15 +354,15 @@ A live IDictionary view over a native any-dictionary (metadata or generator para
 public sealed class OtioException : Exception
 ```
 
-Raised when the native OpenTimelineIO core reports an error.
+Raised when the native OpenTimelineIO core reports an error, and when a managed check of this library refuses its input before or after the native call.
 
 ### Constructors
 
-- `OtioException(int code, string message)`
+- `OtioException(int code, string message)` - Creates the exception.
 
 ### Properties
 
-- `int Code { get; }` - The native error code. Core errors are 1000 plus the core outcome.
+- `int Code { get; }` - The error code. 1 is a bad argument (a null or invalid input), 2 out of memory, 3 an unknown native failure, 4 a key the object does not support, 5 an insert that would create a cycle, 6 a value out of range (for example a number that does not fit 32 bits). 1000 plus the core outcome is an error reported by the OpenTimelineIO core. 7 is nesting too deep (also malformed metadata JSON, and cyclic or too deeply nested metadata writes). 8 is a document that is too large. 9 is a document with too many OTIO objects (also an object tree walked more than 1,000,000 nodes, or 300,000 when comparing, by a write, clone or search), 10 OTIO objects nested too deeply, 11 too many JSON values and 12 too much parse work (see `OtioReadOptions`), also object trees nested too deeply to write or clone (7). 13 is a document that uses object references (an OTIO_REF_ID key), which are refused. 14 is a native file read of something other than a regular file. 1005 is text that is not valid UTF-8 or holds a NUL character. 1007 is a file that cannot be opened. -1 is a native library whose ABI version does not match.
 
 
 ## `OtioList<T>`
@@ -382,7 +382,7 @@ A live list over a native child, effect or marker collection.
 ### Methods
 
 - `IEnumerator<T> GetEnumerator()` - Enumerates the entries.
-- `bool Contains(T item)` - Whether the time or range lies inside this range.
+- `bool Contains(T item)` - Whether the list holds the same native object as `item` (`IsSameObject`); an equal but separate object does not match.
 - `bool Remove(T item)` - Removes an entry.
 - `int IndexOf(T item)` - The index of an entry, or -1.
 - `void Add(T item)` - Adds an entry.
@@ -411,14 +411,14 @@ A live dictionary view over the named media references of a clip.
 ### Methods
 
 - `IEnumerator<KeyValuePair<string, MediaReference>> GetEnumerator()` - Enumerates the entries.
-- `bool Contains(KeyValuePair<string, MediaReference> item)` - Whether the time or range lies inside this range.
+- `bool Contains(KeyValuePair<string, MediaReference> item)` - Whether the key exists and its value is the same native object as the item's value (`IsSameObject`); equal but separate references do not match.
 - `bool ContainsKey(string key)` - Whether the key exists.
 - `bool Remove(KeyValuePair<string, MediaReference> item)` - Removes an entry.
 - `bool Remove(string key)` - Removes an entry.
 - `bool TryGetValue(string key, out MediaReference value)` - Gets the value for a key if it exists.
 - `void Add(KeyValuePair<string, MediaReference> item)` - Adds an entry.
 - `void Add(string key, MediaReference value)` - Adds an entry.
-- `void Clear()` - Removes every entry.
+- `void Clear()` - Removes every entry except the one stored under the clip's `ActiveMediaReferenceKey`, which stays. The count after the call is therefore at least 1 when an active reference exists.
 - `void CopyTo(KeyValuePair<string, MediaReference>[] array, int arrayIndex)` - Copies the entries to an array.
 
 
@@ -430,24 +430,28 @@ public abstract class OtioObject : SafeHandle
 
 A retained handle to an OpenTimelineIO serializable object. Every wrapper owns one native reference.
 
+Ownership: a wrapper holds one reference to a reference-counted native object. Dispose it, or let the finalizer run, to release that reference; a child that a parent still holds stays alive. Two wrappers can refer to the same native object, so compare with `IsSameObject` (same native object) or `IsEquivalentTo` (deep structural equality), not with reference equality.Thread safety: the object graph is not thread-safe. The native library serializes every entry point, including release on the finalizer thread, with one process-wide lock, so independent objects can be used from several threads. A graph shared between threads needs your own synchronization.
+
 ### Properties
 
-- `bool IsInvalid { get; }`
+- `bool IsInvalid { get; }` - Whether the wrapper holds no native pointer. It stays false after `Dispose`, because the pointer is not cleared; use `IsClosed` to detect a disposed wrapper. Using a disposed wrapper throws `ObjectDisposedException`.
 - `static string NativeVersion { get; }` - The OpenTimelineIO core version the native library was built against.
 - `string SchemaName { get; }` - The schema name without the version, for example "Clip".
-- `int SchemaVersion { get; }`
+- `int SchemaVersion { get; }` - The version of this object's schema in the native core, as reported by the native library.
 - `static IReadOnlyDictionary<string, int> SchemaVersions { get; }` - The current schema version of every registered schema, keyed by schema name.
 
 ### Methods
 
 - `OtioObject Clone()` - Makes a deep copy.
-- `bool IsEquivalentTo(OtioObject other)` - Whether the core considers both objects equivalent (deep structural equality).
+- `bool IsEquivalentTo(OtioObject other)` - Whether the core considers both objects equivalent (deep structural equality). Returns `false` when a limit refuses the comparison: a tree nested deeper than 64 levels, or more than 300,000 visits.
 - `bool IsSameObject(OtioObject other)` - Whether both wrappers refer to the same native object.
 - `static OtioObject ReadFile(string path, OtioReadOptions options = null)` - Reads an .otio file and returns the root object as its typed wrapper. The file content is read once, checked against `options` (default `Default`), and that same content is parsed.
 - `static OtioObject ReadStream(Stream stream, OtioReadOptions options = null)` - Reads an OTIO JSON document from a stream, at most `MaxBytes` bytes, checks it, and parses it.
-- `static OtioObject ReadString(string json, OtioReadOptions options = null)` - Parses an OTIO JSON document and returns the root object as its typed wrapper. The text is checked against `options` (default `Default`) first.
-- `string ToJson(IReadOnlyDictionary<string, int> targetVersions, int indent = 4)` - Serializes the object, downgrading each named schema to the given version.
+- `static OtioObject ReadString(string json, OtioReadOptions options = null)` - Parses an OTIO JSON document and returns the root object as its typed wrapper. The text is checked against `options` (default `Default`) first. A NUL character in the text is not rejected; the native parser stops there and ignores what follows.
+- `string ToJson(IReadOnlyDictionary<string, int> targetVersions, int indent = 4)` - Serializes the object, downgrading each named schema to the given version. A name that is not a registered schema (for example the upstream family names Adapter, HookScript, MediaLinker, PluginManifest, SchemaDef and Test) is ignored.
 - `string ToJson(int indent = 4)` - Serializes the object to OTIO JSON. The indent is clamped to 0..`MaxIndent`.
+- `void WriteFile(string path, int indent = 4)` - Serializes the object to OTIO JSON and writes it to the file as UTF-8 (no byte order mark), identical to the UTF-8 encoding of `ToJson`, without a managed or native copy of the whole document. The bytes are streamed to a temporary file in the destination folder, which is flushed and moved over the destination only when the whole document was written, so a refusal or a failure (including a full disk) leaves any existing file unchanged. The native library is locked against other OtioSharp calls while the temporary file is written, which is local disk I/O only. A symbolic link at the path is replaced, not followed, and on Unix the new file is created owner-only (0600) and takes the permissions of the regular file it replaces without set-user-ID, set-group-ID, sticky or group and other write bits, or stays 0600 when there is none or the path is a link.
+- `void WriteTo(Stream destination, int indent = 4)` - Serializes the object to OTIO JSON as UTF-8 bytes (no byte order mark) and streams it to the stream in chunks of at most 64 KiB, so neither a managed nor a native copy of the whole document exists. The bytes are identical to the UTF-8 encoding of `ToJson`. The stream is not flushed or closed. A document that exceeds the write limits is refused before anything is written. The native library is locked against every other OtioSharp call in the process for the whole write, so use a fast stream, never call OtioSharp from the stream (that throws `InvalidOperationException`), and do not wait on another thread that uses OtioSharp from inside it; prefer `WriteFile` for a slow destination. If the stream throws, the write stops and the same exception is rethrown; bytes already handed to the stream stay there.
 
 ### Fields
 
@@ -468,17 +472,32 @@ Limits applied to untrusted text before it reaches the native parser.
 
 ### Properties
 
-- `static OtioReadOptions Default { get; }` - The options used when a read call does not pass its own: 256 levels and 64 MiB. It is an immutable shared instance; pass a different `OtioReadOptions` to a call, or derive one with `Default with { MaxDepth = 64 }`.
-- `long MaxBytes { get; init; }` - The largest document accepted, in bytes.
-- `int MaxDepth { get; init; }` - The deepest object and array nesting accepted.
+- `static OtioReadOptions Default { get; }` - The options used when a read call does not pass its own: 256 levels, 64 MiB, 200,000 OTIO objects, 3,000,000 values, 33,554,432 units of parse work and 64 levels of object nesting. It is an immutable shared instance; pass a different `OtioReadOptions` to a call, or derive one with `Default with { MaxDepth = 64 }`.
+- `long MaxBytes { get; init; }` - The largest document accepted, in bytes; a document of exactly this size is accepted. Default 64 MiB; valid values are 1 to `MaxValue`, otherwise the setter throws `ArgumentOutOfRangeException`. A larger document raises `OtioException` with code `DocumentTooLargeCode`.
+- `int MaxDepth { get; init; }` - The deepest object and array nesting accepted. Default 256 (`DefaultMaxDepth`); valid values are 1 to `MaxSupportedDepth`, otherwise the setter throws `ArgumentOutOfRangeException`. A document nested deeper raises `OtioException` with code `NestingTooDeepCode`.
+- `int MaxObjectDepth { get; init; }` - The deepest nesting of OTIO objects inside one another, counted apart from JSON nesting (a clip in a track in a stack in a timeline is four levels). Default 64 (`DefaultMaxObjectDepth`); real timelines nest about 5 to 10 levels. The maximum equals the default because the native core recurses once per level on write, clone and compare, and 64 levels is the depth proven on a default 1 MiB Windows stack. Valid values are 1 to `MaxSupportedObjectDepth`, otherwise the setter throws `ArgumentOutOfRangeException`. A deeper document raises `OtioException` with code `ObjectsTooDeepCode`.
+- `long MaxObjects { get; init; }` - The most OTIO objects (JSON objects that carry an `OTIO_SCHEMA` key, at any depth) a document may hold. Default 200,000 (`DefaultMaxObjects`); valid values are 1 to `MaxValue`, otherwise the setter throws `ArgumentOutOfRangeException`. Objects whose schema is exactly one of the value schemas RationalTime.1, TimeRange.1, TimeTransform.1, Color.1, V2d.1 or Box2d.1 are not counted, so a clip with a source range and a media reference counts as two objects. Each counted object costs the native parser about 0.7 to 2.1 KiB, so the default keeps that part under about 420 MiB. A larger document raises `OtioException` with code `TooManyObjectsCode`.
+- `long MaxValues { get; init; }` - The most JSON values (every object, array, string, number, boolean and null, at any depth) a document may hold. Default 3,000,000 (`DefaultMaxValues`); valid values are 1 to `MaxValue`, otherwise the setter throws `ArgumentOutOfRangeException`. Each value costs the native parser up to about 230 bytes (about 650 MiB for 3,000,000 values; with the object limit also reached, about 1.1 GiB in all). A larger document raises `OtioException` with code `TooManyValuesCode`.
+- `long MaxWork { get; init; }` - The most parse work a document may cost: the sum, over every JSON value, of its nesting depth, plus the nesting depth for every 64 bytes of each string or key. The native parser copies each finished subtree into its parent at every nesting level, so deeply nested documents cost far more CPU than their size suggests, at about 0.1 to 0.25 microseconds per unit. Default 33,554,432 (`DefaultMaxWork`), about 8 seconds in the worst case (measured 5 to 8 seconds for nested dictionaries; byte-heavy strings are cheaper); valid values are 1 to `MaxValue`, otherwise the setter throws `ArgumentOutOfRangeException`. A larger document raises `OtioException` with code `TooMuchWorkCode`.
 
 ### Fields
 
 - `const int DefaultMaxDepth = 256` - The nesting depth accepted by `Default`, and by metadata conversion.
+- `const int DefaultMaxObjectDepth = 64` - The OTIO object nesting accepted by `Default`.
+- `const long DefaultMaxObjects = 200000` - The OTIO object count accepted by `Default`.
+- `const long DefaultMaxValues = 3000000` - The JSON value count accepted by `Default`.
+- `const long DefaultMaxWork = 33554432` - The parse work accepted by `Default`.
 - `const int DocumentTooLargeCode = 8` - The error code raised when the size limit is exceeded.
 - `const int FileOpenFailedCode = 1007` - The error code raised when a file cannot be opened.
 - `const int MaxSupportedDepth = 1024` - The largest nesting depth that can be configured.
+- `const int MaxSupportedObjectDepth = 64` - The largest OTIO object nesting that can be configured.
 - `const int NestingTooDeepCode = 7` - The error code raised when the nesting limit is exceeded.
+- `const int NotRegularFileCode = 14` - The error code raised when a native file read targets something other than a regular file.
+- `const int ObjectReferencesCode = 13` - The error code raised when a document uses object references (an `OTIO_REF_ID` key), which this library never writes and refuses to read.
+- `const int ObjectsTooDeepCode = 10` - The error code raised when OTIO objects nest deeper than `MaxObjectDepth`.
+- `const int TooManyObjectsCode = 9` - The error code raised when the document holds more OTIO objects than `MaxObjects`.
+- `const int TooManyValuesCode = 11` - The error code raised when the document holds more JSON values than `MaxValues`.
+- `const int TooMuchWorkCode = 12` - The error code raised when the document costs more to parse than `MaxWork`.
 
 
 ## `RationalTime`
@@ -488,6 +507,8 @@ public struct RationalTime : IComparable<RationalTime>, IEquatable<RationalTime>
 ```
 
 A point in time as a value counted at a rate, matching opentime's RationalTime.
+
+Equality follows opentime and ignores the representation: `new RationalTime(1, 24)` equals `new RationalTime(2, 48)`, because one time rescaled to the other's rate has the same value. The comparison is exact on doubles, so times computed by different routes can differ in the last bit; use `AlmostEqual` for those, remembering that its delta is in units of the other time's rate. The hash code is computed from the time in seconds rounded to microseconds.
 
 ### Constructors
 
@@ -503,11 +524,11 @@ A point in time as a value counted at a rate, matching opentime's RationalTime.
 
 - `RationalTime RescaledTo(RationalTime other)` - This time expressed at another rate.
 - `RationalTime RescaledTo(double newRate)` - This time expressed at another rate.
-- `bool AlmostEqual(RationalTime other, double delta = 0)` - Whether the two times differ by no more than `delta` seconds.
+- `bool AlmostEqual(RationalTime other, double delta = 0)` - Whether this time, rescaled to the rate of `other`, differs from `other`'s value by no more than `delta`. The delta is in units of the other time's rate (frames at 24 means 1/24 s), not in seconds, as in opentime.
 - `bool Equals(RationalTime other)` - Equality as in opentime: this time rescaled to the other's rate has the other's value, so 1/24 equals 2/48.
 - `double ToSeconds()` - The time in seconds.
 - `double ValueRescaledTo(double newRate)` - The value expressed at `newRate`.
-- `int CompareTo(RationalTime other)`
+- `int CompareTo(RationalTime other)` - Orders two times by their value in seconds, regardless of rate; consistent with the comparison operators, not with `Equals`, which also compares exact rescaled values.
 - `int GetHashCode()` - Hash of the time in seconds rounded to microseconds; values that compare equal hash alike except at rounding boundaries.
 - `int ToFrames()` - The value truncated to a whole frame number.
 - `static RationalTime DurationFromStartEndTime(RationalTime start, RationalTime endExclusive)` - The duration between a start and an exclusive end time.
@@ -518,12 +539,12 @@ A point in time as a value counted at a rate, matching opentime's RationalTime.
 
 ### Operators
 
-- `static RationalTime op_Addition(RationalTime left, RationalTime right)`
-- `static RationalTime op_Subtraction(RationalTime left, RationalTime right)`
-- `static bool op_GreaterThan(RationalTime left, RationalTime right)`
-- `static bool op_GreaterThanOrEqual(RationalTime left, RationalTime right)`
-- `static bool op_LessThan(RationalTime left, RationalTime right)`
-- `static bool op_LessThanOrEqual(RationalTime left, RationalTime right)`
+- `static RationalTime op_Addition(RationalTime left, RationalTime right)` - The sum of two times, expressed at the higher of the two rates.
+- `static RationalTime op_Subtraction(RationalTime left, RationalTime right)` - The difference of two times, expressed at the higher of the two rates.
+- `static bool op_GreaterThan(RationalTime left, RationalTime right)` - Whether `left` is later than `right`, compared in seconds regardless of rate.
+- `static bool op_GreaterThanOrEqual(RationalTime left, RationalTime right)` - Whether `left` is later than or the same as `right`, compared in seconds regardless of rate.
+- `static bool op_LessThan(RationalTime left, RationalTime right)` - Whether `left` is earlier than `right`, compared in seconds regardless of rate.
+- `static bool op_LessThanOrEqual(RationalTime left, RationalTime right)` - Whether `left` is earlier than or the same as `right`, compared in seconds regardless of rate.
 
 
 ## `SerializableCollection`
@@ -536,7 +557,7 @@ A plain collection of objects.
 
 ### Constructors
 
-- `SerializableCollection()`
+- `SerializableCollection()` - Creates an empty collection.
 
 ### Properties
 
@@ -558,7 +579,7 @@ A composition whose children play at the same time.
 
 ### Constructors
 
-- `Stack()`
+- `Stack()` - Creates an empty stack.
 
 
 ## `TimeEffect`
@@ -578,6 +599,8 @@ public struct TimeRange : IEquatable<TimeRange>
 
 A span of time: a start and a duration, matching opentime's TimeRange.
 
+Equality is tolerant, as in opentime: two ranges are equal when their starts and their durations each differ by less than `DefaultEpsilonSeconds`. A tolerant equality cannot have a matching hash, so `GetHashCode` is constant and a `TimeRange` is a poor dictionary key or set member.
+
 ### Constructors
 
 - `TimeRange(RationalTime StartTime, RationalTime Duration)` - A span of time: a start and a duration, matching opentime's TimeRange.
@@ -593,10 +616,10 @@ A span of time: a start and a duration, matching opentime's TimeRange.
 
 - `TimeRange ExtendedBy(TimeRange other)` - The smallest range that contains this range and `other`.
 - `bool Contains(RationalTime time)` - Whether the time or range lies inside this range.
-- `bool Contains(TimeRange other, double epsilonSeconds = 2.6041666666666666E-06)` - Whether the time or range lies inside this range.
+- `bool Contains(TimeRange other, double epsilonSeconds = 2.6041666666666666E-06)` - Whether `other` lies strictly inside this range: it must start at least `epsilonSeconds` after this range starts and end at least that much before this range ends, so with the default epsilon a range does not contain itself or a range that shares an edge with it. With an epsilon of 0 a range contains itself.
 - `bool Equals(TimeRange other)` - Equality as in opentime: start and duration each differ by less than `DefaultEpsilonSeconds`.
 - `bool Intersects(TimeRange other, double epsilonSeconds = 2.6041666666666666E-06)` - Whether the range intersects `other`.
-- `bool Overlaps(TimeRange other, double epsilonSeconds = 2.6041666666666666E-06)` - Whether the range overlaps `other`.
+- `bool Overlaps(TimeRange other, double epsilonSeconds = 2.6041666666666666E-06)` - Whether `other` starts inside this range and ends after it ends, each by at least `epsilonSeconds`. It is one-sided: it is false when `other` ends before or at this range's end, so use `Intersects` for a symmetric test.
 - `int GetHashCode()` - A constant: the tolerant equality cannot be paired with a finer hash.
 - `static TimeRange FromStartEndTime(RationalTime start, RationalTime endExclusive)` - Creates a range from a start and an exclusive end time.
 
@@ -638,7 +661,7 @@ The root of an edit: a stack of tracks with an optional global start time.
 
 ### Constructors
 
-- `Timeline()`
+- `Timeline()` - Creates an empty timeline.
 
 ### Properties
 
@@ -662,7 +685,7 @@ A composition whose children play one after another.
 
 ### Constructors
 
-- `Track()`
+- `Track()` - Creates an empty track.
 
 ### Properties
 
@@ -679,7 +702,7 @@ A transition between two neighbouring items.
 
 ### Constructors
 
-- `Transition()`
+- `Transition()` - Creates a transition with zero in and out offsets.
 
 ### Properties
 
